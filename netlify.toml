@@ -1,0 +1,14 @@
+[build]
+  publish = "."
+  command = ""
+
+# O service worker e a página nunca ficam em cache, para o aviso de versão nova aparecer logo.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"

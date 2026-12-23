@@ -1,0 +1,57 @@
+FINANÇAS — versão 3.1
+=====================
+
+NOVO NA 3.1: CONTAS
+- O saldo divide-se por contas: começa com "Banco" e "Em mão"; podes criar mais
+  (Revolut, MB Way, outra conta) em Definições > Gerir contas.
+- Cada movimento e cada dívida tem uma conta. O registo rápido lembra a última usada.
+- Transferir: levantamentos e depósitos entre contas (o total não muda).
+- Acertar saldo: tocas numa conta no Início > Acertar saldo > escreves quanto tens.
+  A diferença fica registada como acerto.
+- Aviso quando uma conta fica negativa, mesmo que o total esteja positivo.
+- Os dados antigos ficam todos no "Banco". Depois indica quanto tens "Em mão".
+
+VERSÃO 3.0 (renovação: fases F0 e F1)
+
+NOVO NA 3.1
+- Modais refeitos ao estilo iOS: Cancelar · título · Guardar no topo, valor em
+  grande, campos agrupados em listas, interruptores e ações no fim.
+- Só o botão "+" da barra abre já com o teclado. Os outros botões abrem sem teclado.
+- Repetições (rendimentos e despesas) podem ter fim: Termina > Numa data.
+- Definições > Apagar dados: "Apagar histórico" (dá para anular) e
+  "Apagar todos os dados" (pede para escrever APAGAR; não dá para anular).
+
+NA 3.0
+- Visual novo em verde-esmeralda, claro de dia e escuro à noite (segue o iPhone).
+- Ecrã Início com cartão de saldo e botões "− Despesa" / "+ Rendimento".
+- Barra de baixo com "+" ao centro: Início · Calendário · + · Planear · Movimentos.
+- Planear junta o Resumo e as Dívidas.
+- Despesas em cor neutra; o vermelho fica só para alertas (saldo negativo, atrasos).
+- Dados guardados no IndexedDB do iPhone (mais espaço e mais robusto).
+  Na primeira abertura, os dados da versão anterior são copiados automaticamente
+  e fica guardada uma cópia dessa migração.
+- Quando houver uma versão nova aparece "Nova versão disponível · Atualizar".
+
+ATUALIZAR A PARTIR DA VERSÃO ANTERIOR
+1. Antes de mais: na app atual, Definições > Guardar cópia (.json).
+2. No Netlify, abre o teu site > Deploys > arrasta a pasta "financas".
+   (Tem de ser o MESMO site, para os dados continuarem lá.)
+3. No iPhone, abre a app com internet. Fecha-a e volta a abrir.
+   Se aparecer "Nova versão disponível", toca em Atualizar.
+4. Confirma que os teus movimentos estão lá. Se algo faltar:
+   Definições > Importar de ficheiro (.json) com a cópia do passo 1.
+
+INSTALAR DE RAIZ
+1. https://app.netlify.com/drop (com conta grátis) > arrasta a pasta "financas".
+2. No iPhone, abre o endereço no Safari > Partilhar > Adicionar ao ecrã principal.
+3. Usa sempre a app pelo ícone "Finanças".
+
+PUBLICAR VERSÕES FUTURAS
+- Muda VERSION em sw.js (ex.: 'gf-v3.1.0') sempre que alterares ficheiros.
+
+ESTRUTURA
+index.html          ecrãs
+css/app.css         cores (claro/escuro), tipografia e componentes
+js/store.js         armazenamento no telemóvel (IndexedDB + migração)
+js/app.js           cálculos e lógica da app
+sw.js               funcionamento sem internet e atualizações
