@@ -473,6 +473,7 @@ function itemForm(it,kind,date,quick){
   const isNew=!it;it=it||{kind:kind||'out',name:'',value:'',date:date||TODAY,rec:'unica',last:false,cat:'Outros'};
   const cats=k=>k==='in'?CAT_IN:CAT_OUT;
   openSheet(isNew?'Novo movimento':'Editar movimento',`<form id="fItem" novalidate>
+    ${isNew?`<label class="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Ler de uma foto<small>Talão, fatura ou print do banco</small></span><input type="file" accept="image/*" id="iPhoto"></label>`:''}
     <div class="seg" role="group" aria-label="Tipo"><button type="button" data-k="out" aria-pressed="${it.kind==='out'}">Despesa</button><button type="button" data-k="in" aria-pressed="${it.kind==='in'}">Rendimento</button></div>
     <div class="amt ${it.kind}" id="iValAmt"><label for="iVal">Valor</label><div class="amtw"><input id="iVal" inputmode="decimal" enterkeyhint="next" placeholder="0,00" value="${esc(vs(it.value))}" autocomplete="off"><span aria-hidden="true">€</span></div></div>
     <div class="grp">
@@ -528,6 +529,7 @@ function itemForm(it,kind,date,quick){
       const base={...it,id:it.id||uid(),kind:k,name:n,value:v,cat:$('iCat').value,acc,end:end||null};
       save(nd?{...base,nd:true,date:start,win:+$('iWin').value,every:+$('iEvery').value,count:$('iCount').value,rec:'unica',last:false}
              :{...base,nd:false,date:start,rec:$('iRec').value,last:$('rowLast').hidden?false:$('iLast').checked});closeSheet();toast(isNew?'Adicionado':'Guardado')};
+    const ph=$('iPhoto');if(ph)ph.onchange=()=>{const fl=ph.files?.[0];if(fl)photoFlow(fl)};
     const del=$('iDel');if(del)del.onclick=()=>delWithUndo(it,'Eliminado');
   },{form:'fItem',save:isNew?'Adicionar':'Guardar',focus:quick?'iVal':null});
 }
@@ -628,6 +630,48 @@ function realForm(id,d){
   },{form:'fReal',save:'Confirmar'});
 }
 
+/* ---------- despesas a partir de fotos ---------- */
+async function photoFlow(file){
+  if(S.demo){toast('Isto é um exemplo. Começa com os teus dados para registar.');return}
+  openSheet('Ler foto',`<div class="ocrw"><p id="ocrMsg">A preparar a leitura…</p><div class="bar"><i id="ocrBar" style="width:3%;background:var(--brand)"></i></div>
+    <p class="hint" id="ocrSub">Na primeira vez descarrega cerca de 5 MB. Depois funciona sem internet. A foto não sai do telemóvel.</p></div>`);
+  let text='';
+  try{text=await GFOCR.read(file,m=>{const bar=$('ocrBar'),msg=$('ocrMsg');if(!bar)return;
+      const pr=m.status==='recognizing text'?50+m.progress*50:Math.min(50,(m.progress||0)*50);bar.style.width=Math.max(3,pr)+'%';
+      msg.textContent=m.status==='recognizing text'?'A ler a foto… '+Math.round(m.progress*100)+'%':'A preparar a leitura…'})}
+  catch(e){if(!$('ocrMsg'))return;$('ocrMsg').textContent='Não consegui preparar a leitura.';$('ocrSub').textContent=navigator.onLine?'Tenta outra vez daqui a pouco.':'Na primeira utilização é preciso internet para descarregar a leitura de fotos.';return}
+  if(!$('ocrMsg'))return; // fechaste a folha entretanto
+  photoReview(GFOCR.parse(text,TODAY),text);
+}
+function photoReview(res,text){
+  const accs=activeAcc(),has=id=>accs.some(a=>a.id===id);
+  const acc=res.type==='fatura'?(has('mao')?'mao':accs[0]?.id):(has('banco')?'banco':accs[0]?.id);
+  const outs=[...S.items.values()].filter(x=>x.kind==='out'||x.kind==='in');
+  const dup=x=>outs.find(o=>o.kind===x.kind&&Math.abs((+o.value||0)-x.value)<.005&&occ(o,x.date,x.date).length);
+  const items=res.items.map(x=>({...x,dup:dup(x)}));
+  const why=res.type==='fatura'?'Parece uma fatura ou talão: vai para <b>'+esc(accName(acc))+'</b>.':'Parece uma lista de movimentos: vai para <b>'+esc(accName(acc))+'</b>.';
+  const raw=`<details class="tbl"><summary>Ver texto lido</summary><pre class="raw">${esc(text.trim()||'(nada)')}</pre></details>`;
+  if(!items.length){openSheet('Ler foto',`<div class="ctx"><b>Não encontrei valores nesta foto</b><span>Tenta uma foto mais direita e com boa luz, ou um print do ecrã.</span></div>
+    <div class="grp"><button type="button" class="fr act" data-add="out">Adicionar à mão</button></div>${raw}`);return}
+  openSheet('Confirmar',`<form id="fPhoto" novalidate>
+    <div class="ctx"><b>Encontrei ${items.length} ${items.length>1?'movimentos':'movimento'}</b><span>${why} Revê antes de guardar.</span></div>
+    ${accPick('phAcc',acc,'Conta')}
+    ${items.map((x,i)=>`<div class="grp phi">
+      <label class="fr"><input type="checkbox" class="tg" id="phOn${i}"${x.dup?'':' checked'} aria-label="Incluir ${esc(x.name)}"><input id="phN${i}" value="${esc(x.name)}" aria-label="Nome" style="text-align:left;font-weight:600"></label>
+      <div class="fr"><input id="phD${i}" type="date" value="${x.date}" aria-label="Data" style="text-align:left"><input id="phV${i}" inputmode="decimal" value="${vs(x.value.toFixed(2))}" aria-label="Valor (€)" class="num ${x.kind==='in'?'in':''}" style="font-weight:600"><span class="mut" aria-hidden="true">€</span></div>
+      <label class="fr"><span>Categoria</span><select id="phC${i}">${opts(x.kind==='in'?CAT_IN:CAT_OUT,x.cat)}</select></label>
+      ${x.dup?`<p class="fr hint2">Parece já registado (“${esc(x.dup.name)}”). Ativa se for outro.</p>`:''}</div>`).join('')}
+    <p class="err" id="phErr" role="alert"></p>${raw}</form>`,()=>{
+    $('fPhoto').onsubmit=e=>{e.preventDefault();const a=pickVal('phAcc'),add=[];let bad=null;
+      items.forEach((x,i)=>{if(!$('phOn'+i).checked)return;const v=num($('phV'+i).value),d=$('phD'+i).value,n=$('phN'+i).value.trim();
+        if(!(v>0)||!d||!n){bad=bad||('phV'+i);return}
+        const it={id:uid(),kind:x.kind,name:n,value:v,date:d,rec:'unica',last:false,cat:$('phC'+i).value,acc:a,src:'foto'};if(d<=TODAY)it.real={[d]:v};add.push(it)});
+      if(bad){$(bad).focus();$('phErr').textContent='Há um movimento sem nome, data ou valor válido.';return}
+      if(!add.length){$('phErr').textContent='Ativa pelo menos um movimento.';return}
+      for(const it of add)save(it,true);render();closeSheet();
+      toast(add.length===1?'1 movimento adicionado':add.length+' movimentos adicionados',()=>{for(const it of add)remove(it.id,true);render()})};
+  },{form:'fPhoto',save:'Guardar'});
+}
 function backupJSON(){return JSON.stringify({v:1,exportado:TODAY,settings:S.settings,items:[...S.items.values()]})}
 function markBackup(){saveSettings({...settings(),...(S.settings||{}),lastBackup:TODAY},true);renderNote()}
 async function downloadBackup(){
@@ -861,6 +905,6 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
     reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(w)})});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
   }).catch(()=>{});
-  let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rl){rl=true;location.reload()}});
+  let rl=!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rl){rl=true;location.reload()}});
 }
 });

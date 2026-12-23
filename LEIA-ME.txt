@@ -1,4 +1,4 @@
-FINANÇAS — versão 3.1
+FINANÇAS — versão 3.2
 =====================
 
 NOVO NA 3.1: CONTAS
@@ -13,7 +13,15 @@ NOVO NA 3.1: CONTAS
 
 VERSÃO 3.0 (renovação: fases F0 e F1)
 
-NOVO NA 3.1
+NOVO NA 3.2
+- Ler de uma foto (no "+" ou em "− Despesa"): talão, fatura ou print do banco.
+  A leitura é feita no próprio telemóvel (OCR); a foto não sai do telemóvel.
+  Na primeira vez descarrega ~5 MB; depois funciona sem internet.
+  Fatura/talão -> conta "Em mão". Print do banco -> "Banco". Revês antes de guardar.
+- netlify.toml: o service worker nunca fica em cache, para o aviso de atualização
+  aparecer logo.
+
+NA 3.1
 - Modais refeitos ao estilo iOS: Cancelar · título · Guardar no topo, valor em
   grande, campos agrupados em listas, interruptores e ações no fim.
 - Só o botão "+" da barra abre já com o teclado. Os outros botões abrem sem teclado.
