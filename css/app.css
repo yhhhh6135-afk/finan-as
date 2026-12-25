@@ -255,3 +255,5 @@ button.fr{width:100%;border-left:0;border-right:0;border-top:0;justify-content:c
 .hint2{font-size:.8125rem;color:var(--warn);min-height:0!important;padding:8px 14px!important}
 pre.raw{white-space:pre-wrap;font-size:.75rem;color:var(--mut);max-height:30vh;overflow:auto;margin:8px 0 0}
 .phi .fr input[type=date]{flex:none;min-width:10.5rem}
+
+#grid{touch-action:pan-y;transition:transform .15s ease-out,opacity .15s}

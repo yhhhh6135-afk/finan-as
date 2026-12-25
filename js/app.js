@@ -877,6 +877,19 @@ function profileEdit(id){
 /* testes automáticos: expõe o motor de cálculo só com #test no endereço */
 if(location.hash==='#test')self.GF={occ,sched,windows,events,balances,monthStats,S,P,TODAY};
 
+/* ---------- calendário: deslizar para mudar de mês ---------- */
+{const sec=document.querySelector('section[data-v=cal]');let x0=null,y0=0,t0=0,lock=null;
+  sec.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('#spark,details,input,select'))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();lock=null},{passive:true});
+  sec.addEventListener('touchmove',e=>{if(x0==null)return;const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
+    if(!lock&&(Math.abs(dx)>10||Math.abs(dy)>10))lock=Math.abs(dx)>Math.abs(dy)*1.3?'x':'y';
+    if(lock==='x'){e.preventDefault();$('grid').style.transform=`translateX(${dx*.35}px)`;$('grid').style.opacity=String(1-Math.min(.5,Math.abs(dx)/600))}},{passive:false});
+  sec.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,g=$('grid');x0=null;g.style.transform='';g.style.opacity='';
+    if(lock!=='x')return;const fast=Math.abs(dx)>30&&Date.now()-t0<300;
+    if(Math.abs(dx)>70||fast){const dir=dx<0?'next':'prev';document.querySelector(`[data-act=${dir}]`).click();
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)g.animate([{transform:`translateX(${dx<0?40:-40}px)`,opacity:.3},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'})}});
+  sec.addEventListener('touchcancel',()=>{x0=null;$('grid').style.transform='';$('grid').style.opacity=''});
+}
+
 /* ---------- iPhone: teclado e gestos ---------- */
 const vv=window.visualViewport;
 function fitOv(){const o=$('ov');if(!vv){o.style.height='100%';return}
