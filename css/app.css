@@ -257,3 +257,7 @@ pre.raw{white-space:pre-wrap;font-size:.75rem;color:var(--mut);max-height:30vh;o
 .phi .fr input[type=date]{flex:none;min-width:10.5rem}
 
 #grid{touch-action:pan-y;transition:transform .15s ease-out,opacity .15s}
+/* o deslizar do calendário não pode alargar a página (o iOS encolhia tudo) */
+html{overflow-x:hidden}
+.g.cal{overflow:hidden;contain:paint}
+#grid{will-change:transform}
