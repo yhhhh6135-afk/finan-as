@@ -204,6 +204,7 @@ select option{background:var(--surf)}
 .nb{min-height:44px;border:0;background:none;color:var(--brand);font-size:1.0625rem;cursor:pointer;padding:0 2px;flex:none;border-radius:10px}
 .sheet form{gap:14px}
 .gt{font-size:.8125rem;color:var(--mut);margin:4px 6px -8px}
+.gt+.seg{margin-top:14px}
 .hint{font-size:.8125rem;color:var(--mut);margin:-6px 6px 0}
 .grp{background:var(--surf);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .fr,label.fr{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 14px;border-bottom:1px solid var(--line);font-size:1rem;color:var(--ink);background:var(--surf)}

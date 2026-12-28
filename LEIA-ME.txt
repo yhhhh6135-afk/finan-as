@@ -4,6 +4,8 @@ FINANÇAS — versão 3.3
 NOVO NA 3.3
 - Folhas: botão principal (Registar, Guardar...) grande em baixo; Voltar em cima à direita.
 - Calendário: os movimentos do mês mostram o mais recente em cima.
+- Ao ligar "Sem data certa": mês seguinte, janela de 1 mês, não repete, conta no fim
+  da janela (rendimentos) ou no início (despesas).
 - Sem data certa: mostra os próximos 3 meses; dá para mudar o intervalo (fica guardado).
 
 NOVO NA 3.1: CONTAS

@@ -504,7 +504,7 @@ function itemForm(it,kind,date,quick){
     <p class="err" id="iErr" role="alert"></p>
     ${isNew?'':`<div class="grp"><button type="button" class="fr dz" id="iDel">Eliminar movimento</button></div>`}</form>`,()=>{
     let k=it.kind;const fm=$('fItem');
-    let cnt=it.count||null;
+    let cnt=it.count||(it.nd?'nao':null),ndSet=!!it.nd;
     const rep=()=>$('iNd').checked?+$('iEvery').value>0:$('iRec').value!=='unica';
     const sync=()=>{const nd=$('iNd').checked,isIn=k==='in',rec=$('iRec').value;
       fm.querySelectorAll('[data-d]').forEach(r=>r.hidden=nd);fm.querySelectorAll('[data-n]').forEach(r=>r.hidden=!nd);
@@ -513,13 +513,16 @@ function itemForm(it,kind,date,quick){
       $('ndLbl').textContent=isIn?'Sem data certa (ex.: dividendos)':'Posso ter de gastar (sem data certa)';
       $('fromLbl').textContent=isIn?'Pode chegar a partir de':'Pode acontecer a partir de';
       const o=isIn?[['nao','Só ao receber'],['ini','No início da janela'],['fim','No fim da janela']]:[['ini','No início da janela'],['fim','No fim da janela'],['nao','Só quando gastar']];
-      const cur=cnt&&o.some(x=>x[0]===cnt)?cnt:o[0][0];$('iCount').innerHTML=opts(o,cur);
+      const cur=cnt&&o.some(x=>x[0]===cnt)?cnt:isIn?'fim':'ini';$('iCount').innerHTML=opts(o,cur);
       $('ndEx').hidden=!nd;$('ndEx').textContent=isIn?'Exemplo: dividendo trimestral que chega algures em cada trimestre: a partir de janeiro, janela de 3 meses, repete a cada 3 meses.':'Exemplo: reparação que pode surgir até março: a partir de janeiro, janela de 3 meses, não repete. “No início da janela” é o mais prudente.';
       $('iValAmt').className='amt '+k};
     $('iCount').addEventListener('change',()=>cnt=$('iCount').value);
     ['iRec','iEvery','iEndM'].forEach(i=>$(i).addEventListener('change',sync));
-    $('iNd').onchange=()=>{cnt=null;sync();if($('iNd').checked&&k==='in'&&['Salário','Outros'].includes($('iCat').value))$('iCat').value='Dividendos'};
-    fm.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{k=b.dataset.k;fm.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('iCat').innerHTML=opts(cats(k),'');cnt=null;sync()});
+    const divCat=()=>{if($('iNd').checked&&k==='in'&&['Salário','Outros'].includes($('iCat').value))$('iCat').value='Dividendos'};
+    // ao ligar "sem data certa" pela 1.ª vez: mês seguinte (ou o mês da data, se for mais à frente), janela de 1 mês, não repete
+    $('iNd').onchange=()=>{if($('iNd').checked&&!ndSet){ndSet=true;cnt=null;const t=pd(TODAY),nx=ds(new Date(t.getFullYear(),t.getMonth()+1,1)).slice(0,7),cur=($('iDate').value||'').slice(0,7);
+      $('iFrom').value=cur>nx?cur:nx;$('iWin').value='1';$('iEvery').value='0'}sync();divCat()};
+    fm.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{k=b.dataset.k;fm.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('iCat').innerHTML=opts(cats(k),'');cnt=null;sync();divCat()});
     sync();
     $('iVal').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('iName').focus()}});
     $('iName').addEventListener('change',()=>{const n=$('iName').value.trim().toLowerCase(),m=[...S.items.values()].find(x=>(x.kind==='in'||x.kind==='out')&&x.name.toLowerCase()===n);
