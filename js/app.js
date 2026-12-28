@@ -21,7 +21,8 @@ const PRIO={alta:'Alta',media:'Média',baixa:'Baixa'};
 
 /* ---------- estado ---------- */
 let PRIV=false;try{PRIV=KV.get('gf-priv')==='1'}catch{}
-const S={priv:PRIV,items:new Map(),settings:null,mode:'wait',demo:false,tab:'hoje',y:new Date().getFullYear(),m:new Date().getMonth(),per:3,mk:'in',sel:null};
+let NDM=3;try{const v=KV.get('gf-ndm');if(['0','1','2','3','6','12'].includes(v))NDM=+v}catch{}
+const S={priv:PRIV,ndm:NDM,items:new Map(),settings:null,mode:'wait',demo:false,tab:'hoje',y:new Date().getFullYear(),m:new Date().getMonth(),per:3,mk:'in',sel:null};
 let db=null,col=null,colPath='',baseP='',unsub=null;
 const P={list:[{id:'main',name:'Pessoal'}],active:'main'};
 const dataKey=id=>id==='main'?'gf-data':'gf-data:'+id;
@@ -67,6 +68,8 @@ function windows(it,from,to){ // janelas de rendimentos sem data certa
   return out;
 }
 const winTxt=w=>{const A=pd(w.a),B=pd(w.b),o={month:'short'};return w.a.slice(0,7)===w.b.slice(0,7)?'em '+A.toLocaleDateString('pt-PT',{month:'long'}):'entre '+A.toLocaleDateString('pt-PT',o).replace('.','')+' e '+B.toLocaleDateString('pt-PT',o).replace('.','')};
+// último dia do intervalo "Sem data certa": hoje + n meses (0 = até ao fim deste mês)
+const ndUntil=n=>{const t=pd(TODAY),[y,m]=addM(t.getFullYear(),t.getMonth(),n);return ds(new Date(y,m,n?Math.min(t.getDate(),ldm(y,m)):ldm(y,m)))};
 function pendingND(from,to){const r=[];for(const it of data().items.values())if(it.nd&&(it.kind==='in'||it.kind==='out'))for(const w of windows(it,from,to))if(!it.got?.[w.key])r.push({it,w});return r}
 function occ(it,from,to){ // from/to: date strings, inclusive
   if(it.end&&it.end<to)to=it.end;if(to<from)return[];
@@ -190,8 +193,9 @@ function renderHoje(){
   const accWarn=accNeg&&!(lo&&lo[1]<0&&lo[0]<=accNeg.k)?`<button class="crit bad" data-acc="${esc(accNeg.a.id)}" style="width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit;margin-bottom:10px"><span class="mut" style="font-size:.9375rem">⚠ ${esc(accNeg.a.name)} fica negativo, mesmo com dinheiro noutras contas</span><b class="num out" style="font-size:1.25rem">${esc(f0(accNeg.v))} a ${esc(dShort(accNeg.k))}</b></button>`:'';
   $('crit').innerHTML=accWarn+(lo?`<button class="crit${lo[1]<0?' bad':''}" data-day="${lo[0]}" style="width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit"><span class="mut" style="font-size:.9375rem">${lo[1]<0?'⚠ Saldo negativo nos próximos 30 dias':'Ponto mais baixo nos próximos 30 dias'}</span><b class="num ${lo[1]<0?'out':''}" style="font-size:1.25rem">${esc(f0(lo[1]))} a ${esc(dShort(lo[0]))}</b></button>`:'');
   const back=new Date();back.setDate(back.getDate()-90);
-  const wait=pendingND(ds(back),TODAY).filter(x=>x.w.a<=TODAY);
-  $('waitBox').hidden=!wait.length;$('waitList').innerHTML=wait.map(x=>pendRow(x,true)).join('');
+  const allW=pendingND(ds(back),ndUntil(12)).sort((p,q)=>p.w.a<q.w.a?-1:p.w.a>q.w.a?1:0),lim=ndUntil(S.ndm),wait=allW.filter(x=>x.w.a<=lim);
+  $('waitBox').hidden=!allW.length;$('ndRange').value=String(S.ndm);
+  $('waitList').innerHTML=wait.length?wait.map(x=>pendRow(x,x.w.a<=TODAY)).join(''):'<p class="empty">Nada à espera neste intervalo. Escolhe um maior para ver mais.</p>';
   const evT=events(TODAY,TODAY);
   $('hojeList').innerHTML=evT.length?evT.map(evMark).join(''):'<p class="empty">Nada previsto para hoje.</p>';
   const a=new Date();a.setDate(a.getDate()+1);const z=new Date();z.setDate(z.getDate()+7);
@@ -236,7 +240,7 @@ function renderCal(){
   drawSpark(st.a,end,map);
   // lista do mês
   const ev=st.ev;
-  $('monthList').innerHTML=(st.pend.length?`<h2 style="padding-top:10px">Sem data certa</h2>${st.pend.map(x=>pendRow(x,x.w.a<=TODAY)).join('')}`:'')+`<h2 style="padding-top:10px">Movimentos de ${esc(mName(y,m))}</h2>`+(ev.length?ev.map(evRow).join(''):`<p class="empty">Sem movimentos este mês. Toca num dia para adicionar.</p>`);
+  $('monthList').innerHTML=(st.pend.length?`<h2 style="padding-top:10px">Sem data certa</h2>${st.pend.map(x=>pendRow(x,x.w.a<=TODAY)).join('')}`:'')+`<h2 style="padding-top:10px">Movimentos de ${esc(mName(y,m))}</h2>`+(ev.length?[...ev].reverse().map(evRow).join(''):`<p class="empty">Sem movimentos este mês. Toca num dia para adicionar.</p>`);
 }
 function evMark(e){ // linha + ações "aconteceu"
   let a='';
@@ -371,11 +375,12 @@ function renderMov(){
 /* ---------- folhas (sheets) ---------- */
 let lastFocus=null;
 const BG=()=>document.querySelectorAll('header.top,#note,main,nav.tabs,#fab');
-function openSheet(title,body,after,o={}){ // o.form: id do formulário (mostra Cancelar/Guardar no topo); o.focus: id do campo a focar (abre o teclado)
+function openSheet(title,body,after,o={}){ // o.form: id do formulário (mostra Voltar no topo e o botão principal grande em baixo); o.focus: id do campo a focar (abre o teclado)
   if($('ov').hidden)lastFocus=document.activeElement;document.documentElement.classList.add('lock');$('sheet').style.transform='';fitOv();BG().forEach(e=>e.inert=true);
-  const head=o.form?`<div class="sh nav"><button type="button" class="nb" data-act="close">Cancelar</button><h2 id="shT">${esc(title)}</h2><button type="submit" class="nb pri" form="${o.form}">${esc(o.save||'Guardar')}</button></div>`
+  const head=o.form?`<div class="sh nav"><h2 id="shT">${esc(title)}</h2><button type="button" class="nb" data-act="close">Voltar</button></div>`
     :`<div class="sh"><h2 id="shT">${esc(title)}</h2><button class="ib" data-act="close" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
-  $('sheet').innerHTML=head+body+'<div class="sgrab" aria-hidden="true"></div>';
+  const grab='<div class="sgrab" aria-hidden="true"></div>';
+  $('sheet').innerHTML=head+body+(o.form?`<div class="sf"><button type="submit" class="btn pri wide" form="${o.form}">${esc(o.save||'Guardar')}</button>${grab}</div>`:grab);
   $('ov').hidden=false;$('sheet').scrollTop=0;after&&after();
   $('sheet').querySelectorAll('.amtw input').forEach(i=>{const fit=()=>{i.style.width=Math.max(4,(i.value||i.placeholder).length+.6)+'ch'};fit();i.addEventListener('input',fit);i.form?.addEventListener('click',()=>setTimeout(fit))});
   const fe=o.focus&&$(o.focus);(fe||$('sheet')).focus?.({preventScroll:true});
@@ -898,6 +903,7 @@ function fitOv(){const o=$('ov');if(!vv){o.style.height='100%';return}
 if(vv){vv.addEventListener('resize',fitOv);vv.addEventListener('scroll',fitOv)}
 document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,select')&&$('sheet').contains(e.target))setTimeout(()=>{fitOv();e.target.scrollIntoView({block:'nearest'})},320)});
 document.addEventListener('focusout',()=>setTimeout(fitOv,120));
+$('ndRange').addEventListener('change',e=>{S.ndm=+e.target.value;try{KV.set('gf-ndm',S.ndm)}catch{}render()});
 {let y0=null,dy=0;const sh=$('sheet');
   const top=()=>matchMedia('(max-width:600px)').matches;
   sh.addEventListener('touchstart',e=>{const atEdge=top()?sh.scrollTop+sh.clientHeight>=sh.scrollHeight-2&&e.target.closest('.sgrab,.sh'):sh.scrollTop<=0&&e.target.closest('.sh');if(atEdge&&!e.target.closest('button,input,select,textarea')){y0=e.touches[0].clientY;dy=0;sh.style.transition='none'}},{passive:true});

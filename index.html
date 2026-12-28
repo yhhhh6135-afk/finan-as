@@ -40,7 +40,7 @@
     <div class="qa"><button class="qbtn" data-add="out"><span aria-hidden="true">−</span> Despesa</button><button class="qbtn" data-add="in"><span aria-hidden="true">+</span> Rendimento</button></div>
   </div>
   <div id="crit"></div>
-  <div class="g list" id="waitBox" hidden><h2 style="padding-top:10px">Sem data certa</h2><p class="mut" style="font-size:.875rem">Rendimentos à espera e despesas que podem surgir</p><div id="waitList"></div></div>
+  <div class="g list" id="waitBox" hidden><div class="ndh"><h2>Sem data certa</h2><select id="ndRange" aria-label="Intervalo de tempo da lista sem data certa"><option value="0">Este mês</option><option value="1">1 mês</option><option value="2">2 meses</option><option value="3" selected>3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option></select></div><p class="mut" style="font-size:.875rem">O que pode entrar ou sair neste intervalo</p><div id="waitList"></div></div>
   <div class="g list"><h2 style="padding-top:10px">Hoje</h2><div id="hojeList"></div></div>
   <div class="g list"><h2 style="padding-top:10px">Próximos 7 dias</h2><div id="semList"></div></div>
   <div class="g notes"><h2>Diário de uso</h2><p class="mut" style="font-size:.9375rem">Anota o que te confundiu ou demorou. Serve para afinar a app.</p>

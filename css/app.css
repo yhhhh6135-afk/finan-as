@@ -200,10 +200,8 @@ select option{background:var(--surf)}
 /* ---- folhas (modais) estilo iOS ---- */
 .sheet{background:var(--bg)!important;outline:none}
 .sheet .sh{background:var(--bg)!important}
-.sh.nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
-.sh.nav h2{font-size:1.0625rem;font-weight:650;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
-.nb{min-height:44px;border:0;background:none;color:var(--brand);font-size:1.0625rem;cursor:pointer;padding:0 2px;justify-self:start;border-radius:10px}
-.nb.pri{font-weight:700;justify-self:end}
+.sh.nav h2{font-size:1.0625rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nb{min-height:44px;border:0;background:none;color:var(--brand);font-size:1.0625rem;cursor:pointer;padding:0 2px;flex:none;border-radius:10px}
 .sheet form{gap:14px}
 .gt{font-size:.8125rem;color:var(--mut);margin:4px 6px -8px}
 .hint{font-size:.8125rem;color:var(--mut);margin:-6px 6px 0}
@@ -261,3 +259,13 @@ pre.raw{white-space:pre-wrap;font-size:.75rem;color:var(--mut);max-height:30vh;o
 html{overflow-x:hidden}
 .g.cal{overflow:hidden;contain:paint}
 #grid{will-change:transform}
+
+/* ---- botão principal fixo no fundo da folha ---- */
+.sheet:has(.sf){padding-bottom:0;scroll-padding:64px 0 100px}
+.sf{position:sticky;bottom:0;z-index:2;background:var(--bg);margin:14px -18px 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom))}
+.sf .btn{min-height:56px;font-size:1.125rem;border-radius:16px}
+@media (max-width:600px){.sf{margin:10px -16px 0;padding:10px 16px 14px}}
+
+/* ---- sem data certa: intervalo ---- */
+.ndh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;flex-wrap:wrap}
+.ndh select{-webkit-appearance:none;appearance:none;width:auto;min-height:44px;border:1px solid var(--line);border-radius:14px;padding:0 30px 0 14px;color:var(--brand);font-size:1rem;font-weight:600;cursor:pointer;background:linear-gradient(45deg,transparent 50%,var(--mut) 50%) right 18px center/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,var(--mut) 50%) right 12px center/6px 6px no-repeat,var(--fill)}

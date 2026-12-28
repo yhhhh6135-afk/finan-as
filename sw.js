@@ -1,7 +1,7 @@
 // Finanças — service worker: guarda a app para funcionar sem internet.
 // Ao publicar uma versão nova, muda VERSION. A app mostra "Nova versão disponível"
 // e só troca quando tocares em "Atualizar".
-const VERSION = 'gf-v3.2.2';
+const VERSION = 'gf-v3.3.0';
 // Ficheiros da leitura de fotos (~5 MB): guardados à parte, só depois da 1.ª utilização,
 // e mantidos entre versões para não voltar a descarregar.
 const OCR = 'gf-ocr-5.1.1';
